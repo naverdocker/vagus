@@ -1,14 +1,16 @@
 import sys
+import time
 from litellm import completion
 
-from ..utils.cost import print_cost
+from ..utils.cost import calculate_metrics, display_metrics
 
-def query_model(model_name: str, messages: list[dict], temperature: float = 0.7, stream_output: bool = True) -> str:
+def query_model(model_name: str, messages: list[dict], temperature: float = 0.7, stream_output: bool = True) -> tuple[str, dict | None]:
     """
     Streams the response from the llm.
-    Return the full aggregated response text after streaming.
+    Returns a tuple: (full_response_text, metrics_dict)
     """
     full_response_text = ""
+    start_time = time.time()
 
     response = completion(
             model=model_name,
@@ -27,6 +29,13 @@ def query_model(model_name: str, messages: list[dict], temperature: float = 0.7,
     if stream_output:
         print()
 
-    print_cost(model_name, messages, full_response_text)
+    end_time = time.time()
+    latency = end_time - start_time
 
-    return full_response_text
+    # Calculate Metrics
+    metrics = calculate_metrics(model_name, messages, full_response_text, latency=latency)
+
+    # Display Metrics (to stderr)
+    display_metrics(metrics)
+
+    return full_response_text, metrics

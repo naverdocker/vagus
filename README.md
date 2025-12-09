@@ -12,13 +12,13 @@ Vagus is a CLI-based AI utility that connects your terminal workflows directly t
 
 - **Streaming Response:** Instant, token-by-token output directly to the terminal.
 
-- **Cost Observability:** Real-time token usage and cost tracking printed to stderr (dimmed) for budget awareness.
+- **Deep Observability:** Real-time display of Cost, Tokens (Input/Output), and Latency per request.
 
 - **Universal Input:** Seamlessly handles piped context and arguments simultaneously (cat logs | vagus "Fix this").
 
 - **RAG Support (Chat with Docs):** Context-aware answers grounded in your local PDF documents.
 
-- **Persistent Memory:** Local JSONL-based persistence in `~/.vagus/` (or `~/.vagus/sessions/` for named sessions).
+- **Persistent Memory:** JSONL-based history with detailed metadata (metrics) stored in `~/.vagus/sessions/`.
 
 - **Context Injection:** Automatically recalls the last 5 turns of conversation.
 - **Debug Mode:** Optional flag (`--debug`) to expose full stack traces for easier troubleshooting.

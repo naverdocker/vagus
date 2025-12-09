@@ -37,15 +37,17 @@ graph TD
 
 2.  **Memory System (`src/vagus/memory/storage.py`):**
     *   **Persistence:** Stores conversation history in JSONL format at `~/.vagus/sessions/`.
-    *   **Context Window:** Loads the last `N` interactions to maintain conversation continuity.
+    *   **Metadata:** Persists observability metrics (Cost, Tokens, Latency) alongside each conversation turn.
+    *   **Context Window:** Loads the last `N` interactions (excluding metadata) to maintain conversation continuity.
 
 3.  **RAG System (Retrieval-Augmented Generation):**
     *   **Ingestion (`utils/pdf_ingestor.py`):** Extracts text from PDFs and chunks it.
     *   **Storage (`memory/vector_store.py`):** Embeds chunks using `sentence-transformers` and stores them in ChromaDB (`~/.vagus/vector_db`).
     *   **Retrieval:** Finds the top 3 most relevant chunks to inject into the LLM prompt.
 
-4.  **LLM Core (`src/vagus/core/llm.py`):**
+4.  **LLM Core (`src/vagus/core/llm.py` & `src/vagus/utils/cost.py`):**
     *   **Inference:** Wraps `litellm` to support unified API calls to various providers (OpenAI, Gemini, Claude).
+    *   **Observability:** Calculates Token Usage, Cost, and Latency for every request.
     *   **Streaming:** Manages real-time token streaming to `stdout`.
 
 5.  **Testing Infrastructure (`tests/`):**
