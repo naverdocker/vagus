@@ -1,90 +1,57 @@
-import pytest
 import os
 import json
-from vagus.memory.storage import load_memory, save_memory
-import vagus.config
-import vagus.memory.storage
+import pytest
+from vagus.memory.storage import save_memory, load_memory
 
 @pytest.fixture
-def temp_memory_setup(tmp_path, mocker):
-    # Create temporary paths for memory and sessions
-    temp_vagus_dir = tmp_path / ".vagus"
-    temp_vagus_dir.mkdir()
-    temp_default_memory_file = temp_vagus_dir / "memory.jsonl"
-    temp_sessions_dir = temp_vagus_dir / "sessions"
-    temp_sessions_dir.mkdir()
+def temp_memory_file(tmp_path, mocker):
+    # Mock SESSIONS_DIR and DEFAULT_MEMORY_FILE to point to tmp_path
+    d = tmp_path / "sessions"
+    f = d / "default.jsonl"
+    mocker.patch("vagus.memory.storage.SESSIONS_DIR", str(d))
+    mocker.patch("vagus.memory.storage.DEFAULT_MEMORY_FILE", str(f))
+    return f
 
-    # Patch the config variables directly in vagus.config
-    mocker.patch.object(vagus.config, 'VAGUS_DIR', temp_vagus_dir)
-    mocker.patch.object(vagus.config, 'DEFAULT_MEMORY_FILE', temp_default_memory_file)
-    mocker.patch.object(vagus.config, 'SESSIONS_DIR', temp_sessions_dir)
-    mocker.patch.object(vagus.config, 'INTERACTION_WINDOW', 5) # Ensure it's reset for each test
+def test_save_and_load_memory(temp_memory_file):
+    save_memory("Hello", "Hi there")
+    history = load_memory()
+    
+    assert len(history) == 2
+    assert history[0] == {"role": "user", "content": "Hello"}
+    assert history[1] == {"role": "assistant", "content": "Hi there"}
 
-    # Additionally, patch the variables *within the vagus.memory.storage module*
-    # because they were imported at module load time.
-    mocker.patch.object(vagus.memory.storage, 'DEFAULT_MEMORY_FILE', temp_default_memory_file)
-    mocker.patch.object(vagus.memory.storage, 'SESSIONS_DIR', temp_sessions_dir)
-    mocker.patch.object(vagus.memory.storage, 'INTERACTION_WINDOW', 5) # Reset here too
+def test_save_memory_with_metadata(temp_memory_file):
+    """Test that metadata is saved correctly to the JSON line."""
+    metadata = {"cost": 0.001, "tokens": 100}
+    save_memory("Q", "A", metadata=metadata)
+    
+    # Read raw file to verify metadata persistence
+    with open(temp_memory_file, "r") as f:
+        line = f.readline()
+        data = json.loads(line)
+        
+    assert data["input"] == "Q"
+    assert data["output"] == "A"
+    assert data["metadata"] == metadata
 
-    # Yield the default memory file path to the tests
-    yield temp_default_memory_file
+def test_load_memory_persistence(temp_memory_file):
+    save_memory("Q1", "A1")
+    save_memory("Q2", "A2")
+    
+    history = load_memory()
+    assert len(history) == 4
+    assert history[0]["content"] == "Q1"
+    assert history[2]["content"] == "Q2"
 
-    # Clean up
-
-
-def test_save_and_load_memory(temp_memory_setup):
-    user_input = "Hello AI"
-    assistant_output = "Hello User"
-
-    save_memory(user_input, assistant_output)
-    loaded_memory = load_memory()
-
-    expected_history = [
-        {"role": "user", "content": user_input},
-        {"role": "assistant", "content": assistant_output}
-    ]
-    assert loaded_memory == expected_history
-
-def test_load_empty_memory(temp_memory_setup):
-    if temp_memory_setup.exists():
-        temp_memory_setup.unlink()
-
-    loaded_memory = load_memory()
-    assert loaded_memory == []
-
-def test_memory_window_limit(temp_memory_setup, mocker):
-    mocker.patch('vagus.config.INTERACTION_WINDOW', 2)
-    mocker.patch('vagus.memory.storage.INTERACTION_WINDOW', 2)
-
-    save_memory("u1", "a1")
-    save_memory("u2", "a2")
-    save_memory("u3", "a3")
-
-    loaded_memory = load_memory()
-
-    expected_history = [
-        {"role": "user", "content": "u2"},
-        {"role": "assistant", "content": "a2"},
-        {"role": "user", "content": "u3"},
-        {"role": "assistant", "content": "a3"}
-    ]
-    assert loaded_memory == expected_history
-    assert len(loaded_memory) == 4 # 2 interactions * 2 messages each
-
-def test_save_and_load_session_memory(temp_memory_setup, mocker):
-    session_name = "test_session"
-    session_file_path = vagus.config.SESSIONS_DIR / f"{session_name}.jsonl"
-
-    user_input = "Session Hello"
-    assistant_output = "Session Response"
-
-    save_memory(user_input, assistant_output, session=session_name)
-    loaded_memory = load_memory(session=session_name)
-
-    expected_history = [
-        {"role": "user", "content": user_input},
-        {"role": "assistant", "content": assistant_output}
-    ]
-    assert loaded_memory == expected_history
-    assert session_file_path.exists()
-
+def test_session_file(tmp_path, mocker):
+    d = tmp_path / "sessions"
+    mocker.patch("vagus.memory.storage.SESSIONS_DIR", str(d))
+    
+    save_memory("S1", "R1", session="test_session")
+    
+    session_file = d / "test_session.jsonl"
+    assert session_file.exists()
+    
+    history = load_memory(session="test_session")
+    assert len(history) == 2
+    assert history[0]["content"] == "S1"

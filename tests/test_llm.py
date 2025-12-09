@@ -19,12 +19,19 @@ def test_query_model_stream(mocker):
         return_value=iter([mock_completion_chunk_1, mock_completion_chunk_2, mock_completion_chunk_3])
     )
     mocker.patch('vagus.core.llm.completion', new=mock_completion)
-    mocker.patch('vagus.core.llm.print_cost')
+    
+    # Patch the new util functions
+    mocker.patch('vagus.core.llm.calculate_metrics', return_value={"cost": 0.0})
+    mocker.patch('vagus.core.llm.display_metrics')
 
     messages = [{"role": "user", "content": "test"}]
-    result = query_model("test-model", messages, stream_output=True)
+    
+    # Unpack tuple result
+    text, metrics = query_model("test-model", messages, stream_output=True)
 
-    assert result == "Hello, world!"
+    assert text == "Hello, world!"
+    assert metrics == {"cost": 0.0}
+    
     mock_completion.assert_called_once_with(
         model="test-model", messages=messages, temperature=0.7, stream=True
     )
@@ -47,12 +54,19 @@ def test_query_model_no_stream(mocker):
         return_value=iter([mock_completion_chunk_1, mock_completion_chunk_2, mock_completion_chunk_3])
     )
     mocker.patch('vagus.core.llm.completion', new=mock_completion)
-    mocker.patch('vagus.core.llm.print_cost')
+    
+    # Patch the new util functions
+    mocker.patch('vagus.core.llm.calculate_metrics', return_value={"cost": 0.0})
+    mocker.patch('vagus.core.llm.display_metrics')
 
     messages = [{"role": "user", "content": "test"}]
-    result = query_model("test-model", messages, stream_output=False)
+    
+    # Unpack tuple result
+    text, metrics = query_model("test-model", messages, stream_output=False)
 
-    assert result == "Hello, world!"
+    assert text == "Hello, world!"
+    assert metrics == {"cost": 0.0}
+
     mock_completion.assert_called_once_with(
         model="test-model", messages=messages, temperature=0.7, stream=True
     )
