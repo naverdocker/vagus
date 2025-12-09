@@ -10,6 +10,7 @@ This document tracks planned engineering efforts and conceptual ideas for the fu
 - [x] **v0.2.0:** RAG Implementation (PDF Chat, Vector Store, Optional Dependencies).
 - [x] **v0.2.1:** Maintenance & Optimization (Smart RAG Caching, ID Safety, Dependency Pinning).
 - [x] **v0.2.2:** Stability & Tests (Pytest Suite, Debug Mode, CI Pipeline, Strict Dependency Locking).
+- [x] **v0.2.3:** Observability Suite (Latency Tracking, Persistent Metrics Metadata, Refactored Cost/Token Logic).
 
 ## Planned Engineering (Short-Term)
 - [ ] **Model Shortcuts:** Configurable aliases (e.g., `-m1` -> `gpt-4o`, `-m2` -> `groq/...`) for quick switching.
