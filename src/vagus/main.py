@@ -1,4 +1,4 @@
-import traceback # Added for debug flag
+import traceback
 import sys
 import hashlib
 import argparse
@@ -117,12 +117,14 @@ def entry_point():
         messages.insert(0, {"role": "system", "content": sys_content})
 
         stream_enabled = not args.no_stream
-        response_text = query_model(args.model, messages, args.temp, stream_output=stream_enabled)
+        # Updated unpacking: response_text, metrics
+        response_text, metrics = query_model(args.model, messages, args.temp, stream_output=stream_enabled)
 
         if args.no_stream:
             print(response_text)
 
-        save_memory(final_user_input, response_text, session=args.session)
+        # Updated save_memory call
+        save_memory(final_user_input, response_text, session=args.session, metadata=metrics)
 
     except KeyboardInterrupt:
         print("\n\n[Signal Lost]", file=sys.stderr)

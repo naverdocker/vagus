@@ -28,15 +28,22 @@ def load_memory(session: str | None = None) -> list[dict]:
             print(f"Warning: Memory read error for '{path}' - {e}", file=sys.stderr)
     return history
 
-def save_memory(user_input: str, assistant_output: str, session: str | None = None) -> None:
+def save_memory(user_input: str, assistant_output: str, session: str | None = None, metadata: dict | None = None) -> None:
     if assistant_output:
         path = _get_memory_path(session)
         try:
             os.makedirs(os.path.dirname(path), exist_ok=True)
             with open(path, "a") as f:
                 os.fchmod(f.fileno(), 0o600)
-                json_entry = json.dumps({"input": user_input, "output": assistant_output})
+
+                entry = {
+                    "input": user_input,
+                    "output": assistant_output
+                }
+                if metadata:
+                    entry["metadata"] = metadata
+
+                json_entry = json.dumps(entry)
                 f.write(json_entry + "\n")
         except Exception as e:
             print(f"Warning: Memory save error for '{path}' - {e}", file=sys.stderr)
-
